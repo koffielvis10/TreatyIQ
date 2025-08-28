@@ -6,7 +6,7 @@ from typing import List
 import streamlit as st
 from dotenv import load_dotenv
 
-# LangChain / LLM
+# Importation des bibliothèques impliquées
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_community.embeddings import SentenceTransformerEmbeddings
 from langchain_community.document_loaders import PyPDFLoader
@@ -16,13 +16,15 @@ from langchain.prompts import ChatPromptTemplate
 from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain.chains import create_retrieval_chain
 
+#____________Développement de l'application___________
+
 st.set_page_config(page_title="TreatyIQ", page_icon="🤖")
 
 st.header("🤖TreatyIQ")
 st.subheader("Bienvenue dans mon application Streamlit 🚀")
 st.write("Ceci est un copilote pour les souscripteurs en réassurance")
 
-# --- Barre latérale : options ---
+# --- Barre latérale pour les options ---
 st.sidebar.header("Options")
 use_local = st.sidebar.checkbox("Embeddings locaux (sentence-transformers)", value=False,
                                 help="Coche si tu ne veux pas utiliser OpenAI pour les embeddings.")
@@ -31,7 +33,7 @@ threshold = st.sidebar.slider("Seuil de similarité", 0.0, 1.0, 0.3, 0.05)
 model_name = st.sidebar.selectbox("Modèle LLM", ["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"])
 temperature = st.sidebar.slider("Température LLM", 0.0, 1.0, 0.2, 0.05)
 
-# --- Uploader ---
+# --- Espace pour charger les fichiers---
 uploaded_files = st.file_uploader("Charge un ou plusieurs PDF", type=["pdf"], accept_multiple_files=True)
 
 load_dotenv()
@@ -41,7 +43,7 @@ if "vectorstore" not in st.session_state:
     st.session_state.vectorstore = None
 
 def save_uploaded_to_tmp(files) -> List[str]:
-    """Sauve les PDFs uploadés dans des fichiers temporaires (chemins retournés)."""
+    """Sauve les PDFs chargés dans des fichiers temporaires (chemins retournés)."""
     paths = []
     for f in files:
         suffix = ".pdf"
@@ -52,8 +54,9 @@ def save_uploaded_to_tmp(files) -> List[str]:
         paths.append(tmp.name)
     return paths
 
+#---- Fonction pour la vectorisation -----
 def build_index_from_pdfs(pdf_paths: List[str]):
-    """Charge, split, embed, indexe dans FAISS."""
+    """Charge, split, embed et crée le vectore Store."""
     # 1) Load
     docs = []
     for p in pdf_paths:
@@ -76,9 +79,9 @@ def build_index_from_pdfs(pdf_paths: List[str]):
     if use_local:
         emb = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
     else:
-        emb = OpenAIEmbeddings()  # nécessite OPENAI_API_KEY
+        emb = OpenAIEmbeddings()  
 
-    # 4) Vector store FAISS
+    # 4) création du Vector store 
     vs = FAISS.from_documents(chunks, emb)
     return vs
 
@@ -102,7 +105,7 @@ with col_right:
     else:
         st.info("Aucun index encore créé.")
 
-# --- Entrée question ---
+# --- Réponse aux questions: Interaction Chatbot et utilisateur---
 st.markdown("---")
 question = st.text_input("Pose ta question :", placeholder="Ex: Quel est le montant de couverture ?")
 ask = st.button("Répondre")
